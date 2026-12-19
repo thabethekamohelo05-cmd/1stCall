@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOKZIN Driver</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <a class="icon-btn" href="/" aria-label="Back to the customer app">←</a>
+  <span class="brand">KOKZIN</span>
+  <span class="chip">DRIVER</span>
+</header>
+
+<main>
+  <section id="signin" class="panel">
+    <h2>Driver sign-in</h2>
+    <form id="dForm" class="form">
+      <label>Your name<input id="dName" type="text" autocomplete="name" required></label>
+      <button class="btn primary" type="submit">Go online</button>
+    </form>
+    <p class="hint" style="margin-top:10px">Simple sign-in for testing. Proper driver accounts come next.</p>
+  </section>
+
+  <section id="board" hidden>
+    <div class="row between"><h2>Open jobs</h2><button id="offline" type="button" class="btn ghost small">Go offline</button></div>
+    <p id="boardMsg" class="status" role="status"></p>
+    <div id="jobs" class="jobs"></div>
+  </section>
+
+  <section id="active" class="panel" hidden>
+    <h2>Active delivery <span id="aId"></span></h2>
+    <p id="aInfo"></p>
+    <p id="gps" class="status" role="status"></p>
+    <button id="simBtn" type="button" class="btn ghost wide">Simulate driving (test)</button>
+    <button id="doneBtn" type="button" class="btn primary wide">Mark delivered</button>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+async function api(url, body) {
+  const res = await fetch(url, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Something went wrong");
+  return data;
+}
+function km(a, b) {
+  const R = 6371, r = (x) => (x * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+let name = localStorage.getItem("kokzin_driver") || "";
+let job = JSON.parse(localStorage.getItem("kokzin_driver_job") || "null");
+let me = null, jobsTimer = null, watchId = null, simTimer = null, lastSent = 0;
+
+const show = (w) => {
+  $("#signin").hidden = w !== "signin";
+  $("#board").hidden = w !== "board";
+  $("#active").hidden = w !== "active";
+};
+const gps = (msg, cls = "") => { $("#gps").textContent = msg; $("#gps").className = "status " + cls; };
+
+/* ----- online / job board ----- */
+function goOnline() {
+  show("board");
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (p) => { me = { lat: p.coords.latitude, lng: p.coords.longitude }; },
+      () => {}, { enableHighAccuracy: true, timeout: 7000 });
+  }
+  loadJobs();
+  jobsTimer = setInterval(loadJobs, 4000);
+}
+
+async function loadJobs() {
+  try {
+    const jobs = await api("/api/jobs");
+    const el = $("#jobs");
+    if (!jobs.length) { el.innerHTML = '<p class="hint">No open jobs right now. New requests appear here automatically.</p>'; return; }
+    el.innerHTML = jobs.map((j) => {
+      const away = me && j.dropoff ? ` · ${km(me, j.dropoff).toFixed(1)} km from you` : "";
+      return `<article class="job">
+        <div><b>${j.parcel}</b> · R${j.price.toFixed(2)}</div>
+        <div class="hint">${j.payment === "Cash" ? "Collect cash on delivery" : "Paid by card"}${away}</div>
+        <button type="button" class="btn primary" data-id="${j.id}">Accept</button>
+      </article>`;
+    }).join("");
+  } catch {}
+}
+
+$("#jobs").onclick = async (e) => {
+  const id = e.target.dataset && e.target.dataset.id;
+  if (!id) return;
+  e.target.disabled = true;
+  try {
+    const r = await api(`/api/deliveries/${id}/accept`, { name });
+    job = { id, token: r.token, dropoff: r.delivery.dropoff, parcel: r.delivery.parcel, payment: r.delivery.payment };
+    localStorage.setItem("kokzin_driver_job", JSON.stringify(job));
+    startJob();
+  } catch (err) {
+    $("#boardMsg").textContent = err.message; $("#boardMsg").className = "status err";
+    e.target.disabled = false; loadJobs();
+  }
+};
+
+/* ----- active job ----- */
+function startJob() {
+  clearInterval(jobsTimer);
+  show("active");
+  $("#aId").textContent = "#" + job.id;
+  $("#aInfo").innerHTML = `<b>${job.parcel}</b> · ${job.payment === "Cash" ? "Collect R30.00 cash on delivery" : "Already paid by card"}`;
+  startGps();
+}
+
+function startGps() {
+  if (!navigator.geolocation) return gps("This device can't share location. Use Simulate.", "err");
+  watchId = navigator.geolocation.watchPosition(
+    (p) => { me = { lat: p.coords.latitude, lng: p.coords.longitude }; send(me); gps("Sharing your live location ✓", "ok"); },
+    () => gps("Location blocked. Allow it in your browser, or use Simulate.", "err"),
+    { enableHighAccuracy: true, maximumAge: 2000 }
+  );
+}
+
+async function send(pos) {
+  const now = Date.now();
+  if (now - lastSent < 2500) return;
+  lastSent = now;
+  try { await api(`/api/deliveries/${job.id}/location`, { token: job.token, lat: pos.lat, lng: pos.lng }); } catch {}
+}
+
+$("#simBtn").onclick = () => {
+  if (simTimer) {
+    clearInterval(simTimer); simTimer = null;
+    $("#simBtn").textContent = "Simulate driving (test)";
+    startGps();
+    return;
+  }
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  const end = job.dropoff || me || { lat: -26.2041, lng: 28.0473 };
+  let pos = { lat: end.lat + 0.02, lng: end.lng - 0.02 };
+  $("#simBtn").textContent = "Stop simulation";
+  simTimer = setInterval(() => {
+    pos = { lat: pos.lat + (end.lat - pos.lat) * 0.12, lng: pos.lng + (end.lng - pos.lng) * 0.12 };
+    me = pos; lastSent = 0; send(pos);
+    gps("Simulating a drive to the drop-off…", "ok");
+  }, 2500);
+};
+
+$("#doneBtn").onclick = async () => {
+  try {
+    await api(`/api/deliveries/${job.id}/deliver`, { token: job.token });
+    clearInterval(simTimer); simTimer = null;
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    localStorage.removeItem("kokzin_driver_job");
+    job = null;
+    $("#simBtn").textContent = "Simulate driving (test)";
+    $("#boardMsg").textContent = "Delivered ✓ Nice work.";
+    $("#boardMsg").className = "status ok";
+    goOnline();
+  } catch (e) { gps(e.message, "err"); }
+};
+
+/* ----- sign-in / out ----- */
+$("#dForm").onsubmit = (e) => {
+  e.preventDefault();
+  name = $("#dName").value.trim();
+  localStorage.setItem("kokzin_driver", name);
+  goOnline();
+};
+$("#offline").onclick = () => { clearInterval(jobsTimer); show("signin"); };
+
+$("#dName").value = name;
+if (job) startJob(); else if (name) goOnline(); else show("signin");
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0b0b" />
+  <title>KOKZIN | First Call Deliveries</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===== icon sprite ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gBun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9bf5f"/><stop offset="1" stop-color="#c4741b"/></linearGradient>
+    <linearGradient id="gPat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4426"/><stop offset="1" stop-color="#3a1c0c"/></linearGradient>
+    <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#8ccfff" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="gBoxL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cf9c62"/><stop offset="1" stop-color="#a06f3a"/></linearGradient>
+    <linearGradient id="gBoxR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0b27a"/><stop offset="1" stop-color="#b98450"/></linearGradient>
+    <radialGradient id="gIron" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#a7adb7"/><stop offset="1" stop-color="#23262b"/></radialGradient>
+    <linearGradient id="gNote" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#63c274"/><stop offset="1" stop-color="#2b7a3c"/></linearGradient>
+    <linearGradient id="gPlastic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#101010"/></linearGradient>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e08e"/><stop offset="1" stop-color="#b98a1d"/></linearGradient>
+  </defs>
+
+  <symbol id="i-food" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="58" rx="22" ry="3.5" fill="#000" opacity=".3"/>
+    <path d="M10 29c0-11 10-18 22-18s22 7 22 18z" fill="url(#gBun)"/>
+    <g fill="#fff3c4"><ellipse cx="22" cy="20" rx="2.2" ry="1.1"/><ellipse cx="32" cy="16" rx="2.2" ry="1.1"/><ellipse cx="42" cy="20" rx="2.2" ry="1.1"/><ellipse cx="37" cy="24" rx="2.2" ry="1.1"/><ellipse cx="26" cy="25" rx="2.2" ry="1.1"/></g>
+    <path d="M8 31c4 4 6-2 10 2s6-2 10 2 6-2 10 2 6-2 10 2 6-2 6-2v2H8z" fill="#7cc43b"/>
+    <path d="M10 34h44l-4 6H14z" fill="#f2b61c"/>
+    <rect x="9" y="39" width="46" height="7" rx="3.5" fill="url(#gPat)"/>
+    <path d="M10 48h44c0 6-5 9-12 9H22c-7 0-12-3-12-9z" fill="url(#gBun)"/>
+    <path d="M16 17c4-3 8-4 12-4" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-fragile" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="58" rx="16" ry="3" fill="#000" opacity=".3"/>
+    <path d="M17 7h30c1 15-3 25-15 28C20 32 16 22 17 7z" fill="url(#gGlass)" stroke="#bfe6ff" stroke-width="1.5"/>
+    <path d="M18.5 19c7 3 20 3 27 0-.6 9-4.500 14-13.500 16-9-2-12.500-7-13.500-16z" fill="#b3261e" opacity=".85"/>
+    <rect x="30" y="35" width="4" height="15" fill="url(#gGlass)" stroke="#bfe6ff" stroke-width="1"/>
+    <ellipse cx="32" cy="52" rx="13" ry="3.600" fill="url(#gGlass)" stroke="#bfe6ff" stroke-width="1.500"/>
+    <path d="M23 10c-1 8 0 14 3 19" stroke="#fff" stroke-opacity=".9" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M39 6l-3 7 4 3-3 6" stroke="#fff" stroke-width="1.200" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-goods" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="59" rx="24" ry="3.500" fill="#000" opacity=".3"/>
+    <path d="M32 8l24 10-24 10L8 18z" fill="#e8c28d"/>
+    <path d="M8 18l24 10v28L8 46z" fill="url(#gBoxL)"/>
+    <path d="M32 28l24-10v28L32 56z" fill="url(#gBoxR)"/>
+    <path d="M17.600 14l4.800-2 24 10-4.800 2z" fill="#f4e2b8"/>
+    <path d="M17.600 14l24 10v8L17.600 22z" fill="none"/>
+    <path d="M12 22l12 5v10l-12-5z" fill="#fff"/>
+    <path d="M14 25.500l8 3.300M14 28.500l8 3.300M14 31.500l5 2" stroke="#444" stroke-width="1"/>
+    <path d="M32 28v28" stroke="#000" stroke-opacity=".15"/>
+  </symbol>
+
+  <symbol id="i-heavy" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="60" rx="20" ry="3.200" fill="#000" opacity=".35"/>
+    <path d="M23 29C20 8 44 8 41 29" fill="none" stroke="#1c1f23" stroke-width="7" stroke-linecap="round"/>
+    <path d="M23 29C20 8 44 8 41 29" fill="none" stroke="url(#gIron)" stroke-width="4.500" stroke-linecap="round"/>
+    <circle cx="32" cy="42" r="17" fill="url(#gIron)"/>
+    <ellipse cx="32" cy="58" rx="10" ry="2" fill="#15171a"/>
+    <text x="32" y="47" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="14" fill="#fff" opacity=".92">KG</text>
+    <path d="M20 35c3-5 8-7 13-7" stroke="#fff" stroke-opacity=".4" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-cash" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="55" rx="24" ry="3.500" fill="#000" opacity=".3"/>
+    <rect x="8" y="14" width="48" height="26" rx="3" fill="#2b7a3c" transform="rotate(-8 32 27)"/>
+    <rect x="8" y="22" width="48" height="26" rx="3" fill="url(#gNote)" stroke="#1f5c2c" stroke-width="1.500"/>
+    <rect x="12" y="26" width="40" height="18" rx="2" fill="none" stroke="#c9f0cf" stroke-opacity=".7"/>
+    <circle cx="32" cy="35" r="7.500" fill="#bfe8c6" stroke="#1f5c2c" stroke-width="1.200"/>
+    <text x="32" y="39.500" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="11" fill="#1f5c2c">R</text>
+    <circle cx="15" cy="30" r="2" fill="#c9f0cf"/><circle cx="49" cy="40" r="2" fill="#c9f0cf"/>
+  </symbol>
+
+  <symbol id="i-card" viewBox="0 0 64 64">
+    <ellipse cx="32" cy="55" rx="24" ry="3.500" fill="#000" opacity=".3"/>
+    <rect x="5" y="13" width="54" height="36" rx="5" fill="url(#gPlastic)" stroke="#ff6a00" stroke-width="1.500"/>
+    <rect x="5" y="19" width="54" height="7" fill="#000"/>
+    <rect x="10" y="30" width="10" height="8" rx="1.800" fill="url(#gGold)"/>
+    <path d="M10 34h10M15 30v8" stroke="#7a5a10" stroke-width=".8"/>
+    <g fill="#ddd"><rect x="10" y="42" width="6" height="2" rx="1"/><rect x="18" y="42" width="6" height="2" rx="1"/><rect x="26" y="42" width="6" height="2" rx="1"/></g>
+    <circle cx="45" cy="40" r="5" fill="#ff6a00" opacity=".95"/><circle cx="51" cy="40" r="5" fill="#ffb000" opacity=".85"/>
+    <path d="M8 16c12-3 32-3 48 0" stroke="#fff" stroke-opacity=".14" stroke-width="3" fill="none"/>
+  </symbol>
+</svg>
+
+<!-- ===== top bar + menu ===== -->
+<header class="topbar">
+  <button id="menuBtn" type="button" class="icon-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <span class="brand">FIRST CALL DELIVERIES </span>
+  <span class="chevrons" aria-hidden="true">»»»</span>
+</header>
+
+<div id="overlay" class="overlay" hidden></div>
+<nav id="drawer" class="drawer closed" aria-label="Main menu" aria-hidden="true">
+  <button id="closeBtn" type="button" class="menu-item back">← Back</button>
+  <button type="button" class="menu-item" data-action="account">My Account</button>
+  <button type="button" class="menu-item" data-action="track">Track my delivery</button>
+  <button type="button" class="menu-item" data-action="settings">Settings</button>
+  <a class="menu-item driver-link" href="/driver.html">Driver sign-in</a>
+</nav>
+
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-box">
+    <h2 id="sheetTitle"></h2>
+    <div id="sheetBody"></div>
+    <button id="sheetClose" type="button" class="btn ghost wide">Close</button>
+  </div>
+</div>
+
+<!-- ===== hero ===== -->
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="stripe" aria-hidden="true"></div>
+  <h1 id="heroTitle" class="speed"><span class="l1">FIRST CALL</span><span class="l2">DELIVERIES</span></h1>
+  <p class="subtitle">Fast. Reliable. At your door.</p>
+  <p class="subtitle">With just THREE easy steps!</p>
+
+  <div class="lane" aria-hidden="true">
+    <div class="road"></div>
+    <div class="streaks"></div>
+    <div class="rider">
+      <svg class="courier" viewBox="0 0 230 120">
+        <defs>
+          <linearGradient id="cOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3c"/><stop offset="1" stop-color="#e65100"/></linearGradient>
+          <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+          <radialGradient id="cRim" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#efefef"/><stop offset="1" stop-color="#858585"/></radialGradient>
+          <radialGradient id="cLight" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="118" cy="113" rx="92" ry="4.500" fill="#000" opacity=".55"/>
+        <g class="wind" stroke="#ff6a00" stroke-linecap="round" fill="none">
+          <path d="M6 40h26" stroke-width="3"/><path d="M0 62h34" stroke-width="2.500" opacity=".7"/><path d="M10 84h22" stroke-width="2" opacity=".5"/>
+        </g>
+        <path d="M184 52L230 40V66Z" fill="#fff" opacity=".07"/>
+
+        <g class="bob">
+          <!-- delivery box -->
+          <rect x="34" y="30" width="50" height="30" rx="4" fill="url(#cOrange)" stroke="#7c2d00" stroke-width="1.500"/>
+          <rect x="34" y="30" width="50" height="7" rx="3" fill="#fff" opacity=".2"/>
+          <rect x="34" y="41" width="50" height="11" fill="#0b0b0b" opacity=".9"/>
+          <text x="59" y="49.500" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="8" fill="#fff" letter-spacing="1">KOKZIN</text>
+          <!-- body -->
+          <path d="M46 78C46 64 60 60 78 60H116C126 60 131 66 134 74L137 84H84C78 84 70 82 64 82C54 82 46 82 46 78Z" fill="url(#cBody)"/>
+          <path d="M52 74C64 70 100 70 128 74" stroke="#ff6a00" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <rect x="88" y="54" width="40" height="9" rx="4.500" fill="#151515"/>
+          <rect x="128" y="82" width="40" height="7" rx="3.500" fill="#1b1b1b"/>
+          <path d="M162 84L170 44" stroke="#222" stroke-width="7" stroke-linecap="round"/>
+          <path d="M170 52L186 97" stroke="#2a2a2a" stroke-width="5" stroke-linecap="round"/>
+          <path d="M173 86Q186 78 199 88" stroke="#ff6a00" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M164 43L180 41" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="190" cy="52" r="14" fill="url(#cLight)" opacity=".8"/>
+          <circle cx="178" cy="52" r="4.500" fill="#fff"/>
+          <!-- rider -->
+          <path d="M104 58L134 67" stroke="#1c1c1c" stroke-width="10" stroke-linecap="round"/>
+          <path d="M134 67L140 86" stroke="#1c1c1c" stroke-width="9" stroke-linecap="round"/>
+          <ellipse cx="145" cy="88" rx="8" ry="3.600" fill="#f2f2f2"/>
+          <path d="M100 58L116 31" stroke="url(#cOrange)" stroke-width="17" stroke-linecap="round"/>
+          <path d="M116 33L140 46L174 43" stroke="#ff7a1a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="175" cy="43" r="4" fill="#111"/>
+          <circle cx="124" cy="20" r="10.500" fill="#111"/>
+          <path d="M127 15c6 0 10 4 10 8h-11z" fill="#ff6a00" opacity=".95"/>
+          <path d="M117 15c2-3 5-4 8-4" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>
+
+        <!-- wheels -->
+        <g transform="translate(64 97)"><g class="spin">
+          <circle r="15" fill="#101010"/><circle r="14" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-dasharray="3 3"/>
+          <circle r="9.500" fill="url(#cRim)"/>
+          <path d="M0 0L0-9M0 0L8.560-2.780M0 0L5.290 7.280M0 0L-5.290 7.280M0 0L-8.560-2.780" stroke="#555" stroke-width="2" stroke-linecap="round"/>
+          <circle r="3" fill="#333"/><circle cy="-12" r="1.500" fill="#ff6a00"/>
+        </g></g>
+        <g transform="translate(186 97)"><g class="spin">
+          <circle r="15" fill="#101010"/><circle r="14" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-dasharray="3 3"/>
+          <circle r="9.500" fill="url(#cRim)"/>
+          <path d="M0 0L0-9M0 0L8.560-2.780M0 0L5.290 7.280M0 0L-5.290 7.280M0 0L-8.560-2.780" stroke="#555" stroke-width="2" stroke-linecap="round"/>
+          <circle r="3" fill="#333"/><circle cy="-12" r="1.500" fill="#ff6a00"/>
+        </g></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ===== flow ===== -->
+<main id="flow">
+  <ol class="steps" aria-label="Progress">
+    <li><button id="st1" type="button" data-go="1" class="active"><span>1</span>Parcel</button></li>
+    <li><button id="st2" type="button" data-go="2" disabled><span>2</span>Payment</button></li>
+    <li><button id="st3" type="button" data-go="3" disabled><span>3</span>Confirm</button></li>
+  </ol>
+
+  <!-- STEP 1 -->
+  <section id="v1" class="view" aria-labelledby="h1t">
+    <h2 id="h1t">What are we delivering?</h2>
+    <div class="parcels">
+      <button type="button" class="parcel card" data-type="Food" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-food"/></svg><span class="lbl">Food</span><span class="tick">✓</span></button>
+      <button type="button" class="parcel card" data-type="Fragile Items" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-fragile"/></svg><span class="lbl">Fragile Items</span><span class="tick">✓</span></button>
+      <button type="button" class="parcel card" data-type="Goods" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-goods"/></svg><span class="lbl">Goods</span><span class="tick">✓</span></button>
+      <button type="button" class="parcel card" data-type="Heavy" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-heavy"/></svg><span class="lbl">Heavy</span><span class="tick">✓</span></button>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="v2" class="view" hidden aria-labelledby="h2t">
+    <h2 id="h2t">How will you pay?</h2>
+    <div class="pay">
+      <button type="button" class="payopt card" data-pay="Cash" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg><span class="lbl">Cash</span><span class="tick">✓</span></button>
+      <button type="button" class="payopt card" data-pay="Card" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-card"/></svg><span class="lbl">Card</span><span class="tick">✓</span></button>
+    </div>
+    <!-- Remove "Test mode" wording when you switch PayFast to live -->
+    <p id="cardNote" class="note" hidden><b>Secure card payment.</b> You'll pay on PayFast's secure page, so KOKZIN never sees or stores your card details. Test mode: no real money moves.</p>
+    <div class="navrow">
+      <button type="button" class="btn ghost" data-go="1">← Back</button>
+      <button id="toStep3" type="button" class="btn primary" data-go="3" disabled>Continue →</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="v3" class="view" hidden aria-labelledby="h3t">
+    <h2 id="h3t">Confirm your delivery</h2>
+    <div class="summary">
+      <dl>
+        <div><dt>Parcel</dt><dd id="selParcel">Not selected</dd></div>
+        <div><dt>Payment</dt><dd id="selPay">Not selected</dd></div>
+        <div><dt>Price</dt><dd class="price">From R30</dd></div>
+      </dl>
+      <button id="requestBtn" type="button" class="btn primary wide">Request delivery</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="navrow"><button type="button" class="btn ghost" data-go="2">← Back</button></div>
+  </section>
+
+  <!-- TRACKING -->
+  <section id="vTrack" class="view" hidden aria-labelledby="trackTitle">
+    <p class="eyebrow">Delivery <span id="trackId"></span></p>
+    <h2 id="trackTitle">Loading…</h2>
+    <p id="trackSub" class="sub"></p>
+    <p id="trackNote" class="note" hidden></p>
+    <ol id="timeline" class="timeline" aria-label="Delivery progress">
+      <li>Order</li><li>Driver</li><li>On the way</li><li>Delivered</li>
+    </ol>
+    <div id="map" role="img" aria-label="Live map showing your driver and drop-off point"></div>
+    <div class="driverbox">
+      <div><b id="driverName">Waiting for a driver</b><div id="driverDist" class="hint"></div></div>
+      <div class="paystate"><span class="hint">Payment</span><b id="trackPay"></b></div>
+    </div>
+    <button id="payRetry" type="button" class="btn primary wide" hidden>Pay R30.00 now</button>
+    <div class="navrow">
+      <button id="copyLink" type="button" class="btn ghost">Copy tracking link</button>
+      <button id="newBtn" type="button" class="btn ghost">New delivery</button>
+    </div>
+    <p id="copyMsg" class="hint center" role="status"></p>
+  </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
